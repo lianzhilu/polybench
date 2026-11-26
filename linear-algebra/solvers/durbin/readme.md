@@ -68,3 +68,9 @@ python utilities/run_wasmtime.py --benchmark durbin \
 原始采样、运行时版本、校验状态、数组描述和二进制哈希保存到指定 JSON。
 
 公共接口及批量运行说明见 [utilities/wasmtime_readme.md](../../../utilities/wasmtime_readme.md)。
+
+## 线性影子栈动态分析与堆对照
+
+原核的`z[N]`保留在函数内。`POLYBENCH_REMAIN_KERNEL`模式下额外定义`DURBIN_HEAP_Z`，可将`z`改为计时外预分配的堆工作区，计算循环保持不变；默认不启用。堆版本首次分配发生在r/y分配之后，不额外清零z，释放时同时清空指针。
+
+动态计数脚本、原版性能测量及堆版本编译命令见[Durbin影子栈实验步骤](../../../utilities/durbin_shadow_readme.md)。堆变体改变地址来源和对象布局，性能结论应结合对应汇编解释。

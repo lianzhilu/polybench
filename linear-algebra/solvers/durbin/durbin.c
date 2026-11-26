@@ -25,6 +25,13 @@
 #endif
 
 
+#ifdef DURBIN_HEAP_Z
+#ifndef POLYBENCH_REMAIN_KERNEL
+#error "DURBIN_HEAP_Z requires POLYBENCH_REMAIN_KERNEL"
+#endif
+static DATA_TYPE *durbin_heap_z;
+#endif
+
 /* Array initialization. */
 static
 void init_array (int n,
@@ -68,7 +75,11 @@ void kernel_durbin(int n,
 		   DATA_TYPE POLYBENCH_1D(r,N,n),
 		   DATA_TYPE POLYBENCH_1D(y,N,n))
 {
+#ifdef DURBIN_HEAP_Z
+ DATA_TYPE *z = durbin_heap_z;
+#else
  DATA_TYPE z[N];
+#endif
  DATA_TYPE alpha;
  DATA_TYPE beta;
  DATA_TYPE sum;
@@ -112,6 +123,10 @@ void bench_init(void)
 {
   WB_RESET(r);
   WB_RESET(y);
+#ifdef DURBIN_HEAP_Z
+  if (!durbin_heap_z)
+    durbin_heap_z = polybench_alloc_data(N, sizeof(DATA_TYPE));
+#endif
   init_array (n, POLYBENCH_ARRAY(r));
   wb_output_count = 1;
   WB_OUTPUT_1D(0, y, n);
@@ -140,6 +155,10 @@ int bench_param(int index)
 
 void bench_free(void)
 {
+#ifdef DURBIN_HEAP_Z
+  free(durbin_heap_z);
+  durbin_heap_z = NULL;
+#endif
   WB_FREE(r);
   WB_FREE(y);
   wb_ready = 0;
