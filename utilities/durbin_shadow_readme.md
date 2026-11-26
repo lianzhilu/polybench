@@ -17,15 +17,33 @@ git pull --ff-only origin feat/gemm-remain-kernel
 - [run_durbin_shadow.py](run_durbin_shadow.py)：动态计数及同位宽完整输出比较。
 - [durbin.c](../linear-algebra/solvers/durbin/durbin.c)：原始与堆对照模式。
 
-只需要Python标准库、现有wasmtime包和Emscripten自带Binaryen。先激活现有wasmtime虚拟环境和emsdk环境，检查：
+需要Python 3.12及以上、Wasmtime Python 50.0.1和Emscripten自带Binaryen。所有命令统一使用`python3`，不依赖系统提供`python`别名。
+
+先激活已安装Wasmtime的虚拟环境。以下以仓库根目录的`.venv-polybench`为例；如果已有环境位于其他目录，请将路径替换为实际位置：
+
+```bash
+source .venv-polybench/bin/activate
+```
+
+如果尚未创建环境，首次执行以下命令；已有可用环境时跳过这一组：
+
+```bash
+python3 -m venv .venv-polybench
+source .venv-polybench/bin/activate
+python3 -m pip install wasmtime==50.0.1
+```
+
+保持虚拟环境激活，并加载现有emsdk环境，然后检查：
 
 ```bash
 emcc --version
-python -c 'from importlib.metadata import version; print(version("wasmtime"))'
+python3 -c 'from importlib.metadata import version; print(version("wasmtime"))'
 durbin_binaryen_root=$(em-config BINARYEN_ROOT)
 "$durbin_binaryen_root/bin/wasm-dis" --version
 "$durbin_binaryen_root/bin/wasm-as" --version
 ```
+
+Wasmtime版本应输出`50.0.1`。如果出现`ModuleNotFoundError: No module named 'wasmtime'`，检查当前虚拟环境是否正确，使用该环境的`python3 -m pip`安装依赖。新开终端后，需要重新激活虚拟环境、加载emsdk环境并设置`durbin_binaryen_root`。
 
 ## 2. 保存现有未插桩基线
 
@@ -59,7 +77,7 @@ wasm64 4da0cbe864a37363a267b3af8c333e23979e9b4ca4bf0f30672817161674ce68
 
 ```bash
 for bits in 32 64; do
-  python utilities/instrument_durbin_shadow.py \
+  python3 utilities/instrument_durbin_shadow.py \
     "build/durbin-shadow/baseline/durbin-remain-kernel-wasm${bits}.wasm" \
     "build/durbin-shadow/instrumented/durbin-remain-kernel-wasm${bits}.wasm" \
     --wasm-dis "$durbin_binaryen_root/bin/wasm-dis" \
@@ -74,7 +92,7 @@ done
 ## 4. 执行动态计数和完整输出校验
 
 ```bash
-python utilities/run_durbin_shadow.py \
+python3 utilities/run_durbin_shadow.py \
   --repo-root . \
   --baseline-dir build/durbin-shadow/baseline \
   --instrumented-dir build/durbin-shadow/instrumented \
@@ -109,14 +127,14 @@ sp_entry/sp_low/sp_exit的绝对偏移在32/64间可能不同；比较帧深、�
 
 ```bash
 for round in 1 2 3; do
-  python utilities/run_wasmtime.py \
+  python3 utilities/run_wasmtime.py \
     --benchmark durbin --bits both --cpu 2 \
     --warmups 5 --samples 31 --profile none \
     --build-dir build/durbin-shadow/baseline \
     --native-dir build/durbin-shadow/baseline \
     --json "build/durbin-shadow/results/baseline-time-${round}.json" || break
 
-  python utilities/run_wasmtime.py \
+  python3 utilities/run_wasmtime.py \
     --benchmark durbin --bits both --cpu 2 \
     --warmups 5 --samples 31 --profile counters \
     --events cycles,instructions,branches,branch-misses \
@@ -131,7 +149,7 @@ done
 已有同哈希all-profiles-v1可以继续使用。需要新采样时，使用未插桩版本：
 
 ```bash
-python utilities/collect_wasmtime_profiles.py \
+python3 utilities/collect_wasmtime_profiles.py \
   --benchmark durbin --bits both --mode sample --cpu 2 \
   --build-dir build/durbin-shadow/baseline \
   --native-dir build/durbin-shadow/baseline \
@@ -187,14 +205,14 @@ done
 
 ```bash
 for round in 1 2 3; do
-  python utilities/run_wasmtime.py \
+  python3 utilities/run_wasmtime.py \
     --benchmark durbin --bits both --cpu 2 \
     --warmups 5 --samples 31 --profile none \
     --build-dir build/durbin-shadow/heap \
     --native-dir build/durbin-shadow/baseline \
     --json "build/durbin-shadow/results/heap-time-${round}.json" || break
 
-  python utilities/run_wasmtime.py \
+  python3 utilities/run_wasmtime.py \
     --benchmark durbin --bits both --cpu 2 \
     --warmups 5 --samples 31 --profile counters \
     --events cycles,instructions,branches,branch-misses \
@@ -203,7 +221,7 @@ for round in 1 2 3; do
     --json "build/durbin-shadow/results/heap-pmu-${round}.json" || break
 done
 
-python utilities/collect_wasmtime_profiles.py \
+python3 utilities/collect_wasmtime_profiles.py \
   --benchmark durbin --bits both --mode assembly --cpu 2 \
   --build-dir build/durbin-shadow/heap \
   --native-dir build/durbin-shadow/baseline \
